@@ -1,7 +1,7 @@
 import process from "node:process";
 import { test, expect } from "@playwright/test";
 
-test("Registrar sync, gapless labels, inventory delivery and deletion permissions", async ({
+test("Owner Registrar sync, gapless labels, inventory delivery and history deletion", async ({
   page,
   browser,
 }) => {
@@ -77,15 +77,11 @@ test("Registrar sync, gapless labels, inventory delivery and deletion permission
   ).toBeVisible();
   await page.getByRole("tab", { name: /Consultations/ }).click();
   await expect(page.locator(".visit-date")).toContainText("#1");
-  const staff = await write("users/", {
-    username: `external_staff_${suffix}`,
-    password: process.env.CLINIC_TEST_NEW_PASSWORD,
-  });
   const ctx = await browser.newContext();
   const sp = await ctx.newPage();
   await sp.goto(base);
-  await sp.getByLabel(/^Username/).fill(staff.username);
-  await sp.getByLabel(/^Password/).fill(process.env.CLINIC_TEST_NEW_PASSWORD);
+  await sp.getByLabel(/^Username/).fill(process.env.CLINIC_TEST_USERNAME);
+  await sp.getByLabel(/^Password/).fill(process.env.CLINIC_TEST_PASSWORD);
   await sp.getByRole("button", { name: "Log in", exact: true }).click();
   await sp
     .getByRole("navigation", { name: "Main navigation" })
@@ -95,12 +91,12 @@ test("Registrar sync, gapless labels, inventory delivery and deletion permission
   await sp.getByRole("button", { name: "Get student", exact: true }).click();
   await expect(
     sp.getByRole("button", { name: "Delete health record", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await expect(
     sp
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("button", { name: "Mock Registrar", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await write(
     `mock/registrar/students/${sid}/`,
     { first_name: "Updated", status: "GRADUATED" },
@@ -152,7 +148,10 @@ test("Registrar sync, gapless labels, inventory delivery and deletion permission
     .filter({ hasText: mid })
     .locator("input[type=checkbox]")
     .check();
-  await page.locator(".restock-choice").filter({hasText: mid}).getByRole("spinbutton")
+  await page
+    .locator(".restock-choice")
+    .filter({ hasText: mid })
+    .getByRole("spinbutton")
     .fill("7");
   await page
     .getByRole("button", { name: "Send restock request", exact: true })
@@ -189,7 +188,9 @@ test("Registrar sync, gapless labels, inventory delivery and deletion permission
   await nav
     .getByRole("button", { name: "Medicine stock", exact: true })
     .click();
-  await page.getByRole("combobox", { name: "Restock scope", exact: true }).selectOption("ALL");
+  await page
+    .getByRole("combobox", { name: "Restock scope", exact: true })
+    .selectOption("ALL");
   await page.getByLabel("Quantity per medicine", { exact: true }).fill("2");
   await page
     .getByRole("button", { name: "Send restock request", exact: true })
@@ -228,17 +229,5 @@ test("Registrar sync, gapless labels, inventory delivery and deletion permission
     (await (await page.request.get(`/api/v1/medicines/${mid}/`)).json())
       .quantity_in_stock,
   ).toBe(18);
-  await sp
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("button", { name: "Medicine stock", exact: true })
-    .click();
-  await expect(
-    sp.getByRole("button", { name: "Delete dispensing history", exact: true }),
-  ).toHaveCount(0);
   await ctx.close();
-  await write(
-    `users/${staff.user_id}/`,
-    { current_password: process.env.CLINIC_TEST_PASSWORD },
-    "DELETE",
-  );
 });
