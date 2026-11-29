@@ -149,9 +149,9 @@ paths:
   /api/auth/password/reset/:
     post:
       operationId: auth_password_reset_create
-      description: Send an expiring reset link only to the address saved on an active,
-        recoverable account. Unknown/inactive/unusable addresses return 404. CSRF
-        and rate limits apply.
+      description: Send an expiring reset link only to the address saved on the active,
+        recoverable Owner account. Unknown/inactive/unusable addresses return 404.
+        CSRF and rate limits apply.
       tags:
       - auth
       requestBody:
@@ -273,204 +273,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionUser'
           description: ''
-  /api/v1/admins/:
-    get:
-      operationId: v1_admins_list
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AdminAccount'
-          description: ''
-      summary: List Clinic administrators
-    post:
-      operationId: v1_admins_create
-      description: Owner only. Maximum five regular administrators, including inactive
-        accounts; owners do not count. At capacity returns 409. Requires owner current
-        password, CSRF and a validated new password.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AdminCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminCreateRequest'
-        required: true
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-        '409':
-          description: Maximum 5 administrators, including inactive accounts. Delete
-            an administrator to free a slot.
-      summary: Create Clinic administrator
-  /api/v1/admins/{user_id}/:
-    get:
-      operationId: v1_admins_retrieve
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminAccount'
-          description: ''
-      summary: Retrieve administrator account (owner only)
-    put:
-      operationId: v1_admins_update
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Update administrator account (owner only)
-    patch:
-      operationId: v1_admins_partial_update
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Partially update administrator account (owner only)
-    delete:
-      operationId: v1_admins_destroy
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
-      summary: Delete Clinic administrator
-  /api/v1/admins/{user_id}/activate/:
-    post:
-      operationId: v1_admins_activate_create
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminAccount'
-          description: ''
-      summary: Activate Clinic administrator
-  /api/v1/admins/{user_id}/deactivate/:
-    post:
-      operationId: v1_admins_deactivate_create
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminAccount'
-          description: ''
-      summary: Deactivate Clinic administrator
   /api/v1/auth/login/:
     post:
       operationId: v1_auth_login_create
@@ -516,7 +318,7 @@ paths:
   /api/v1/consultations/:
     get:
       operationId: v1_consultations_list
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - name: page
         required: false
@@ -545,7 +347,7 @@ paths:
       summary: List consultations
     post:
       operationId: v1_consultations_create
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       tags:
       - v1
       requestBody:
@@ -588,7 +390,7 @@ paths:
   /api/v1/consultations/{consultation_id}/:
     get:
       operationId: v1_consultations_retrieve
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: consultation_id
@@ -612,7 +414,7 @@ paths:
       summary: Get consultation
     put:
       operationId: v1_consultations_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: consultation_id
@@ -676,7 +478,7 @@ paths:
       summary: Replace consultation
     patch:
       operationId: v1_consultations_partial_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: consultation_id
@@ -739,7 +541,7 @@ paths:
       summary: Partially update consultation
     delete:
       operationId: v1_consultations_destroy
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: consultation_id
@@ -819,7 +621,7 @@ paths:
   /api/v1/health-records/:
     get:
       operationId: v1_health_records_list
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - name: page
         required: false
@@ -848,7 +650,7 @@ paths:
       summary: List health records
     post:
       operationId: v1_health_records_create
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       tags:
       - v1
       requestBody:
@@ -891,7 +693,7 @@ paths:
   /api/v1/health-records/{health_record_id}/:
     get:
       operationId: v1_health_records_retrieve
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: health_record_id
@@ -915,7 +717,7 @@ paths:
       summary: Get health record
     put:
       operationId: v1_health_records_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: health_record_id
@@ -979,7 +781,7 @@ paths:
       summary: Replace health record
     patch:
       operationId: v1_health_records_partial_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: health_record_id
@@ -1042,7 +844,7 @@ paths:
       summary: Partially update health record
     delete:
       operationId: v1_health_records_destroy
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: health_record_id
@@ -1091,7 +893,7 @@ paths:
   /api/v1/health-statuses/:
     get:
       operationId: v1_health_statuses_list
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - name: page
         required: false
@@ -1120,7 +922,7 @@ paths:
       summary: List health statuses
     post:
       operationId: v1_health_statuses_create
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       tags:
       - v1
       requestBody:
@@ -1163,7 +965,7 @@ paths:
   /api/v1/health-statuses/{status_id}/:
     get:
       operationId: v1_health_statuses_retrieve
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: status_id
@@ -1187,7 +989,7 @@ paths:
       summary: Get health status
     put:
       operationId: v1_health_statuses_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: status_id
@@ -1251,7 +1053,7 @@ paths:
       summary: Replace health status
     patch:
       operationId: v1_health_statuses_partial_update
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: status_id
@@ -1314,7 +1116,7 @@ paths:
       summary: Partially update health status
     delete:
       operationId: v1_health_statuses_destroy
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: status_id
@@ -1474,7 +1276,7 @@ paths:
   /api/v1/medicine-dispensations/:
     get:
       operationId: v1_medicine_dispensations_list
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - name: page
         required: false
@@ -1503,7 +1305,7 @@ paths:
       summary: List medicine dispensations
     post:
       operationId: v1_medicine_dispensations_create
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       tags:
       - v1
       requestBody:
@@ -1549,7 +1351,7 @@ paths:
   /api/v1/medicine-dispensations/{dispensation_id}/:
     get:
       operationId: v1_medicine_dispensations_retrieve
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: dispensation_id
@@ -1573,7 +1375,7 @@ paths:
       summary: Get medicine dispensation
     delete:
       operationId: v1_medicine_dispensations_destroy
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: dispensation_id
@@ -1605,11 +1407,11 @@ paths:
         '503':
           description: Inventory reconciliation required; Owner must inspect the private
             incident queue before retrying.
-      summary: Delete dispensing history (owner or admin)
+      summary: Delete dispensing history (owner only)
   /api/v1/medicine-dispensations/{dispensation_id}/rollback/:
     post:
       operationId: v1_medicine_dispensations_rollback_create
-      description: Shared serialization and elevated clinical-deletion permission.
+      description: Shared serialization for Owner-only clinical endpoints.
       parameters:
       - in: path
         name: dispensation_id
@@ -2190,211 +1992,6 @@ paths:
         schema:
           type: string
           maxLength: 128
-  /api/v1/users/:
-    get:
-      operationId: v1_users_list
-      parameters:
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Default 10; requests above 10 are clamped to 10.
-        schema:
-          type: integer
-          maximum: 10
-          default: 10
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedClinicUserList'
-          description: ''
-      summary: List Clinic staff accounts
-    post:
-      operationId: v1_users_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StaffCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StaffCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StaffCreateRequest'
-        required: true
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StaffCreate'
-          description: ''
-      summary: Create Clinic staff account
-  /api/v1/users/{user_id}/:
-    get:
-      operationId: v1_users_retrieve
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Get Clinic staff account
-    put:
-      operationId: v1_users_update
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ManagedAccountUpdateRequest'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Update Clinic staff account
-    patch:
-      operationId: v1_users_partial_update
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedManagedAccountUpdateRequest'
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Partially update Clinic staff account
-    delete:
-      operationId: v1_users_destroy
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
-      summary: Delete Clinic staff account
-  /api/v1/users/{user_id}/activate/:
-    post:
-      operationId: v1_users_activate_create
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Activate Clinic staff account
-  /api/v1/users/{user_id}/deactivate/:
-    post:
-      operationId: v1_users_deactivate_create
-      parameters:
-      - in: path
-        name: user_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClinicUser'
-          description: ''
-      summary: Deactivate Clinic staff account
   /health:
     get:
       operationId: root_health_check
@@ -2428,104 +2025,6 @@ components:
       - access_token
       - expires_in
       - token_type
-    AdminAccount:
-      type: object
-      properties:
-        user_id:
-          type: integer
-          readOnly: true
-        username:
-          type: string
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        role:
-          readOnly: true
-          oneOf:
-          - $ref: '#/components/schemas/RoleEnum'
-          - $ref: '#/components/schemas/NullEnum'
-        is_active:
-          type: boolean
-          readOnly: true
-          title: Active
-          description: Designates whether this user should be treated as active. Unselect
-            this instead of deleting accounts.
-        is_system_admin:
-          type: boolean
-          readOnly: true
-        can_manage:
-          type: boolean
-          readOnly: true
-        management_restriction:
-          type: string
-          readOnly: true
-      required:
-      - can_manage
-      - is_active
-      - is_system_admin
-      - management_restriction
-      - role
-      - user_id
-      - username
-    AdminCreateRequest:
-      type: object
-      properties:
-        username:
-          type: string
-          minLength: 1
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        password:
-          type: string
-          writeOnly: true
-          minLength: 1
-          maxLength: 1024
-        current_password:
-          type: string
-          writeOnly: true
-          minLength: 1
-          maxLength: 1024
-        confirm_password:
-          type: string
-          writeOnly: true
-          minLength: 1
-          maxLength: 1024
-      required:
-      - confirm_password
-      - current_password
-      - password
-      - username
     BlankEnum:
       enum:
       - ''
@@ -2551,48 +2050,6 @@ components:
         * `O+` - O+
         * `O-` - O-
         * `Unknown` - Unknown
-    ClinicUser:
-      type: object
-      properties:
-        user_id:
-          type: integer
-          readOnly: true
-        username:
-          type: string
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        role:
-          readOnly: true
-          oneOf:
-          - $ref: '#/components/schemas/RoleEnum'
-          - $ref: '#/components/schemas/NullEnum'
-        is_active:
-          type: boolean
-          readOnly: true
-          title: Active
-          description: Designates whether this user should be treated as active. Unselect
-            this instead of deleting accounts.
-      required:
-      - is_active
-      - role
-      - user_id
-      - username
     ClinicVisitsReport:
       type: object
       properties:
@@ -2936,27 +2393,6 @@ components:
       - message
       - token_type
       - user
-    ManagedAccountUpdateRequest:
-      type: object
-      properties:
-        username:
-          type: string
-          minLength: 1
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
     Medicine:
       type: object
       description: |-
@@ -3312,37 +2748,6 @@ components:
           readOnly: true
       required:
       - owner_registration_available
-    PaginatedClinicUserList:
-      type: object
-      additionalProperties: false
-      required:
-      - count
-      - page
-      - page_size
-      - total_pages
-      - results
-      properties:
-        count:
-          type: integer
-          minimum: 0
-          example: 1
-        page:
-          type: integer
-          minimum: 1
-          example: 1
-        page_size:
-          type: integer
-          minimum: 1
-          maximum: 10
-          example: 10
-        total_pages:
-          type: integer
-          minimum: 0
-          example: 1
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ClinicUser'
     PaginatedConsultationList:
       type: object
       additionalProperties: false
@@ -3603,27 +3008,6 @@ components:
           $ref: '#/components/schemas/HealthStatusStatusEnum'
         remarks:
           type: string
-    PatchedManagedAccountUpdateRequest:
-      type: object
-      properties:
-        username:
-          type: string
-          minLength: 1
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
     PatchedMedicineWriteRequest:
       type: object
       properties:
@@ -3802,13 +3186,8 @@ components:
     RoleEnum:
       enum:
       - OWNER
-      - ADMIN
-      - STAFF
       type: string
-      description: |-
-        * `OWNER` - OWNER
-        * `ADMIN` - ADMIN
-        * `STAFF` - STAFF
+      description: '* `OWNER` - OWNER'
     SessionUser:
       type: object
       properties:
@@ -3838,63 +3217,6 @@ components:
       - id
       - is_staff
       - role
-      - username
-    StaffCreate:
-      type: object
-      properties:
-        username:
-          type: string
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-      required:
-      - username
-    StaffCreateRequest:
-      type: object
-      properties:
-        username:
-          type: string
-          minLength: 1
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        email:
-          title: Email address
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
-        password:
-          type: string
-          writeOnly: true
-          minLength: 1
-          maxLength: 1024
-      required:
-      - password
       - username
     Student:
       type: object

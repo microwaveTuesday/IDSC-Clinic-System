@@ -13,37 +13,25 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 
 from rest_framework import status
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiResponse
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from rest_framework.exceptions import ValidationError
 
 
-from .permissions import IsClinicAdmin, IsOwner
-from .pagination import StaffPagination
+from .permissions import IsOwner
 from .serializers import (
-    CLINIC_STAFF,
-    ClinicUserSerializer,
     CsrfTokenResponseSerializer,
     LoginRequestSerializer,
     LoginResponseSerializer,
     MessageResponseSerializer,
     PasswordChangeRequestSerializer,
     UsernameChangeRequestSerializer,
-    AdminCreateSerializer,
-    CLINIC_ADMIN,
-    AdminAccountSerializer,
-    AccountDeleteRequestSerializer,
     SessionUserSerializer,
-    StaffCreateSerializer,
-    ManagedAccountUpdateSerializer,
     AccessTokenSerializer,
 )
-from .account_lifecycle import change_account_access
 from .jwt_auth import issue_access
 from .authentication import ClinicSessionAuthentication
 
@@ -88,7 +76,7 @@ def login_view(request):
         **serializer.validated_data,
     )
 
-    if user is None:
+    if user is None or not user.is_superuser:
         return Response(
             {"detail": "Invalid username or password."},
             status=status.HTTP_401_UNAUTHORIZED,
@@ -111,7 +99,7 @@ def login_view(request):
     responses=MessageResponseSerializer,
 )
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOwner])
 def logout_view(request):
     """
     Log out the current authenticated user and destroy the session.
@@ -132,7 +120,7 @@ def logout_view(request):
     responses=SessionUserSerializer,
 )
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOwner])
 def me_view(request):
     """
     Return information about the currently authenticated user.
@@ -157,7 +145,7 @@ def me_view(request):
     ),
 )
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOwner])
 def password_change_view(request):
     # Re-read and lock this account so validation uses its latest password.
     with transaction.atomic():
@@ -183,7 +171,7 @@ User = get_user_model()
     description="Change only the signed-in user's username after current-password verification. Requires session authentication and CSRF. The current session is retained; future logins use the new username.",
 )
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOwner])
 def username_change_view(request):
     try:
         with transaction.atomic():
@@ -199,192 +187,6 @@ def username_change_view(request):
             {"new_username": "This username is already in use."}
         ) from exc
     return Response(SessionUserSerializer(user).data)
-
-
-class AdminListCreateView(ListCreateAPIView):
-    permission_classes = [IsOwner]
-    pagination_class = None
-
-    def get_queryset(self):
-        return (
-            User.objects.filter(groups__name=CLINIC_ADMIN, is_superuser=False)
-            .distinct()
-            .order_by("username")
-        )
-
-    def get_serializer_class(self):
-        return (
-            AdminCreateSerializer
-            if self.request.method == "POST"
-            else AdminAccountSerializer
-        )
-
-    @extend_schema(
-        request=AdminCreateSerializer,
-        responses={
-            201: ClinicUserSerializer,
-            409: OpenApiResponse(
-                description="Maximum 5 administrators, including inactive accounts. Delete an administrator to free a slot."
-            ),
-        },
-        description="Owner only. Maximum five regular administrators, including inactive accounts; owners do not count. At capacity returns 409. Requires owner current password, CSRF and a validated new password.",
-    )
-    def post(self, request, *args, **kwargs):
-        return self.create(request, *args, **kwargs)
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response(ClinicUserSerializer(user).data, status=status.HTTP_201_CREATED)
-
-
-class StaffListView(ListCreateAPIView):
-    pagination_class = StaffPagination
-    serializer_class = ClinicUserSerializer
-    permission_classes = [IsClinicAdmin]
-
-    def get_queryset(self):
-        return (
-            User.objects.filter(groups__name=CLINIC_STAFF, is_superuser=False)
-            .exclude(groups__name=CLINIC_ADMIN)
-            .order_by("username")
-        )
-
-    def get_serializer_class(self):
-        if self.request.method == "POST":
-            return StaffCreateSerializer
-
-        return ClinicUserSerializer
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        user = serializer.save()
-
-        response_serializer = ClinicUserSerializer(
-            user,
-            context=self.get_serializer_context(),
-        )
-
-        return Response(
-            response_serializer.data,
-            status=status.HTTP_201_CREATED,
-        )
-
-
-@extend_schema_view(
-    put=extend_schema(
-        request=ManagedAccountUpdateSerializer, responses=ClinicUserSerializer
-    ),
-    patch=extend_schema(
-        request=ManagedAccountUpdateSerializer, responses=ClinicUserSerializer
-    ),
-)
-class StaffDetailView(RetrieveUpdateAPIView):
-    permission_classes = [IsClinicAdmin]
-    lookup_url_kwarg = "user_id"
-
-    def get_queryset(self):
-        return User.objects.filter(
-            groups__name=CLINIC_STAFF, is_superuser=False
-        ).exclude(groups__name=CLINIC_ADMIN)
-
-    def get_serializer_class(self):
-        if self.request.method in ("PUT", "PATCH"):
-            return ManagedAccountUpdateSerializer
-
-        return ClinicUserSerializer
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-
-        instance = self.get_object()
-
-        serializer = self.get_serializer(
-            instance,
-            data=request.data,
-            partial=partial,
-        )
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-
-        response_serializer = ClinicUserSerializer(
-            user,
-            context=self.get_serializer_context(),
-        )
-
-        return Response(
-            response_serializer.data,
-            status=status.HTTP_200_OK,
-        )
-
-    @extend_schema(request=AccountDeleteRequestSerializer, responses={204: None})
-    def delete(self, request, user_id):
-        change_account_access(request.user, user_id, "staff", "delete", request.data)
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class StaffDeactivateView(APIView):
-    permission_classes = [IsClinicAdmin]
-
-    @extend_schema(
-        request=None,
-        responses=ClinicUserSerializer,
-    )
-    def post(self, request, user_id):
-        user = change_account_access(request.user, user_id, "staff", "deactivate")
-
-        return Response(
-            ClinicUserSerializer(user).data,
-            status=status.HTTP_200_OK,
-        )
-
-
-class StaffActivateView(APIView):
-    permission_classes = [IsClinicAdmin]
-
-    @extend_schema(
-        request=None,
-        responses=ClinicUserSerializer,
-    )
-    def post(self, request, user_id):
-        user = change_account_access(request.user, user_id, "staff", "activate")
-
-        return Response(
-            ClinicUserSerializer(user).data,
-            status=status.HTTP_200_OK,
-        )
-
-
-class AdminDetailView(StaffDetailView):
-    permission_classes = [IsOwner]
-
-    def get_queryset(self):
-        return User.objects.filter(groups__name=CLINIC_ADMIN, is_superuser=False)
-
-    def get_serializer_class(self):
-        return (
-            ManagedAccountUpdateSerializer
-            if self.request.method in ("PUT", "PATCH")
-            else AdminAccountSerializer
-        )
-
-    @extend_schema(request=AccountDeleteRequestSerializer, responses={204: None})
-    def delete(self, request, user_id):
-        change_account_access(request.user, user_id, "admin", "delete", request.data)
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class AdminAccessView(APIView):
-    permission_classes = [IsOwner]
-    action = None
-
-    @extend_schema(request=None, responses=AdminAccountSerializer)
-    def post(self, request, user_id):
-        user = change_account_access(request.user, user_id, "admin", self.action)
-        return Response(AdminAccountSerializer(user, context={"request": request}).data)
 
 
 from .models import OwnerRegistration
@@ -467,6 +269,6 @@ def owner_register(request):
 )
 @api_view(["POST"])
 @authentication_classes([ClinicSessionAuthentication])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOwner])
 def access_token_view(request):
     return Response(issue_access(request, request.user))

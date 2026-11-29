@@ -19,10 +19,10 @@ class JWTTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.owner = User.objects.create_superuser(username="jwt_owner", password=PASSWORD)
-        cls.staff = User.objects.create_user(username="jwt_staff", password=PASSWORD)
-        cls.staff.groups.add(Group.objects.get(name="CLINIC_STAFF"))
+
+        cls.staff = cls.owner
         cls.admin = User.objects.create_user(username="jwt_admin", password=PASSWORD)
-        cls.admin.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+        cls.admin.groups.add(Group.objects.get_or_create(name="CLINIC_ADMIN")[0])
 
     def login(self, user=None, path="/api/v1/auth/login/"):
         client = Client(enforce_csrf_checks=True)
@@ -46,7 +46,7 @@ class JWTTests(TestCase):
         self.assertEqual(data["expires_in"], 900)
         claims = self.claims(data["access_token"])
         self.assertEqual(claims["sub"], str(self.staff.pk))
-        self.assertEqual(claims["role"], "STAFF")
+        self.assertEqual(claims["role"], "OWNER")
         self.assertNotIn("password", claims)
         self.assertNotIn("session_key", claims)
         self.assertEqual(self.bearer(data["access_token"]).status_code, 200)
@@ -71,15 +71,14 @@ class JWTTests(TestCase):
         self.assertNotEqual(data["access_token"], response.json()["access_token"])
         self.assertEqual(self.bearer(response.json()["access_token"]).status_code, 200)
 
-    def test_roles_are_enforced_for_bearer_requests(self):
-        for user, status in [(self.staff, 403), (self.admin, 403), (self.owner, 200)]:
-            _, data = self.login(user)
-            self.assertEqual(self.bearer(data["access_token"], "/api/v1/admins/").status_code, status)
+    def test_owner_bearer_cannot_reach_removed_management_endpoint(self):
+        _, data = self.login(self.owner)
+        self.assertEqual(self.bearer(data["access_token"], "/api/v1/admins/").status_code, 404)
 
-    def test_roles_are_read_from_database_not_token_claim(self):
-        _, data = self.login(self.admin)
-        self.admin.groups.clear()
-        self.assertEqual(self.bearer(data["access_token"]).status_code, 403)
+    def test_owner_status_is_read_from_database_not_token_claim(self):
+        _, data = self.login(self.owner)
+        User.objects.filter(pk=self.owner.pk).update(is_superuser=False)
+        self.assertEqual(self.bearer(data["access_token"]).status_code, 401)
 
     def test_invalid_signature_algorithm_claims_and_expiry_are_rejected(self):
         _, data = self.login()
@@ -143,7 +142,7 @@ class JWTTests(TestCase):
     def test_root_health(self):
         self.assertEqual(Client().get("/health").json(), {"status": "ok"})
 
-    def test_cookie_free_bearer_write_and_staff_delete_denial(self):
+    def test_cookie_free_owner_bearer_write_and_delete(self):
         _, data = self.login()
         headers = {"HTTP_AUTHORIZATION": "Bearer " + data["access_token"]}
         client = Client(enforce_csrf_checks=True)
@@ -152,7 +151,7 @@ class JWTTests(TestCase):
         }, content_type="application/json", **headers)
         self.assertEqual(response.status_code, 201, response.content)
         path = f"/api/v1/health-records/{response.json()['health_record_id']}/"
-        self.assertEqual(client.delete(path, **headers).status_code, 403)
+        self.assertEqual(client.delete(path, **headers).status_code, 204)
 
     def test_password_rotation_can_reissue_using_retained_browser_session(self):
         client, first = self.login()

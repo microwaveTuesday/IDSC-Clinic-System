@@ -1,3 +1,5 @@
+> Historical multi-role documentation. Admin/Staff support was removed by the Owner-only scope requested on 29 November 2026. Current behavior: [OWNER-ONLY.md](OWNER-ONLY.md). Earlier test counts describe the previous revision.
+
 # Account activation, deactivation and deletion
 
 Owner manages Admins; Owner/Admin manage Staff. Staff has no account-management access. This policy applies to direct API requests and the website.

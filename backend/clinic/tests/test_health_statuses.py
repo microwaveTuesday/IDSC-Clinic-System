@@ -28,11 +28,11 @@ class HealthStatusContractTests(MockDomainTestMixin, APITestCase):
             name=CLINIC_STAFF
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_health_status_staff",
             password=PASSWORD,
         )
-        cls.user.groups.add(group)
+
 
     def setUp(self):
         self.reset_mock_domain()
@@ -666,7 +666,7 @@ class HealthStatusContractTests(MockDomainTestMixin, APITestCase):
         )
 
     def test_delete_removes_health_status(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         status = self.create_status()
 
         response = self.client.delete(

@@ -25,11 +25,11 @@ class HealthRecordContractTests(MockDomainTestMixin, APITestCase):
             name=CLINIC_STAFF
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_health_record_staff",
             password=PASSWORD,
         )
-        cls.user.groups.add(group)
+
 
     def setUp(self):
         self.reset_mock_domain()
@@ -646,7 +646,7 @@ class HealthRecordContractTests(MockDomainTestMixin, APITestCase):
         )
 
     def test_delete_removes_record(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         record = self.create_record()
 
         response = self.client.delete(
@@ -667,7 +667,7 @@ class HealthRecordContractTests(MockDomainTestMixin, APITestCase):
         )
 
     def test_delete_missing_record_returns_404(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         response = self.client.delete(
             "/api/v1/health-records/999999/"
         )

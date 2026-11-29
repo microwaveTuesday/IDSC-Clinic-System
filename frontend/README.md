@@ -29,10 +29,10 @@ $env:CLINIC_TEST_BASE_URL="http://localhost:5173"
 $env:CLINIC_TEST_USERNAME="your_disposable_owner"
 $env:CLINIC_TEST_PASSWORD="your_disposable_owner_password"
 $env:CLINIC_TEST_NEW_PASSWORD="a_different_strong_test_password"
-npx playwright test clinic.spec.js password-change.spec.js account-management.spec.js account-lifecycle.spec.js role-hierarchy.spec.js external-workflows.spec.js mock-catalog.spec.js
+npx playwright test clinic.spec.js password-change.spec.js owner-only.spec.js external-workflows.spec.js mock-catalog.spec.js
 ```
 
-Replace example values with actual disposable credentials. For account-limits.spec.js, additionally provision eleven Staff named seedstaff_00 through seedstaff_10 in CLINIC_STAFF and start with an empty Admin directory. Run that boundary story separately against its fixtures; see [ACCOUNT-LIMITS.md](../docs/ACCOUNT-LIMITS.md). modal-focus.spec.js intercepts API responses and needs a running frontend but no live credentials.
+Run owner-only.spec.js against a disposable single-Owner fixture. Admin/Staff account-management stories were retired with those features. modal-focus.spec.js uses intercepted API responses.
 
 Run the registration story separately against a freshly migrated database with no Owner or completed registration latch. It creates its own Owner:
 

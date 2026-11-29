@@ -14,7 +14,7 @@ External data is accessed through service boundaries rather than local
 Clinic ORM models.
 """
 
-from authentication.permissions import IsClinicStaff, IsClinicAdmin
+from authentication.permissions import IsOwner
 from clinic.mutations import guarded
 
 from .pagination import ClinicPagination
@@ -32,7 +32,6 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status, viewsets
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -168,14 +167,9 @@ def parse_optional_report_date(value, field_name):
 
 
 class ClinicResourceViewSet(viewsets.ViewSet):
-    """Shared serialization and elevated clinical-deletion permission."""
+    """Shared serialization for Owner-only clinical endpoints."""
 
-    permission_classes = [IsClinicStaff]
-
-    def get_permissions(self):
-        return (
-            [IsClinicAdmin()] if self.action == "destroy" else super().get_permissions()
-        )
+    permission_classes = [IsOwner]
 
     def _serialize(self, instance, many=False):
         return self.serializer_class(instance=instance, many=many)

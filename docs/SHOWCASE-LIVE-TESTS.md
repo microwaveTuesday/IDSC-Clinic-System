@@ -1,3 +1,5 @@
+> Historical multi-role documentation. Admin/Staff support was removed by the Owner-only scope requested on 29 November 2026. Current behavior: [OWNER-ONLY.md](OWNER-ONLY.md). Earlier test counts describe the previous revision.
+
 # Hosted showcase verification: 27-28 November 2026
 
 The public Clinic was tested with explicitly fictional `SHOWCASE-*` records.

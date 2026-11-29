@@ -40,7 +40,7 @@ class OwnerRegistrationTests(TestCase):
         self.assertTrue(owner.check_password(PASSWORD))
         self.assertEqual(OwnerRegistration.objects.get(pk=1).owner_id, owner.pk)
         self.assertEqual(self.client.get('/api/auth/me/').json()['role'], 'OWNER')
-        self.assertEqual(self.client.get('/api/v1/admins/').status_code, 200)
+        self.assertEqual(self.client.get('/api/v1/admins/').status_code, 404)
         self.assertFalse(self.client.get(STATUS).json()['owner_registration_available'])
 
     def test_logout_returns_login_and_registration_stays_closed(self):

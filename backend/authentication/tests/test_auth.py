@@ -19,7 +19,7 @@ class AuthenticationContractTests(APITestCase):
             name=CLINIC_STAFF
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_auth_staff",
             password=PASSWORD,
             email="clinic@example.test",

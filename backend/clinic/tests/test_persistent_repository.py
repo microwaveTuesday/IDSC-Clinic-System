@@ -88,7 +88,7 @@ class PersistentRepositoryTests(TestCase):
         from django.contrib.auth.models import Group
         from clinic.services.clinic import clinic_service
 
-        user = get_user_model().objects.create_user(username="persistent_api")
+        user = get_user_model().objects.create_superuser(username="persistent_api")
         group, _ = Group.objects.get_or_create(name="CLINIC_ADMIN")
         user.groups.add(group)
         client = APIClient()

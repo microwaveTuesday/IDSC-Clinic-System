@@ -21,11 +21,11 @@ class ExternalWorkflowTests(TestCase):
         cls.admin = User.objects.create_user(
             username="external_admin", password=PASSWORD
         )
-        cls.admin.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+        cls.admin.groups.add(Group.objects.get_or_create(name="CLINIC_ADMIN")[0])
         cls.staff = User.objects.create_user(
             username="external_staff", password=PASSWORD
         )
-        cls.staff.groups.add(Group.objects.get(name="CLINIC_STAFF"))
+        cls.staff.groups.add(Group.objects.get_or_create(name="CLINIC_STAFF")[0])
 
     def setUp(self):
         self.saved_students = deepcopy(registrar_service._students)
@@ -173,9 +173,9 @@ class ExternalWorkflowTests(TestCase):
                 )
             self.assertEqual(
                 self.post("students/import/", {"student_id": "2026-0001"}).status_code,
-                200,
+                403,
             )
-            self.assertEqual(self.request_selected().status_code, 201)
+            self.assertEqual(self.request_selected().status_code, 403)
 
     def test_student_ids_immutable_and_duplicate_rejected(self):
         self.new_student()
@@ -217,7 +217,7 @@ class ExternalWorkflowTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/inventory-notifications/").json(), [])
         self.client.force_authenticate(self.staff)
         self.assertEqual(
-            len(self.client.get("/api/v1/inventory-notifications/").json()), 1
+            self.client.get("/api/v1/inventory-notifications/").status_code, 403
         )
         self.client.force_authenticate(self.owner)
         self.assertEqual(
@@ -393,13 +393,13 @@ class ExternalWorkflowTests(TestCase):
                 self.client.force_authenticate(actor)
                 response = self.client.delete(f"/api/v1/{resource}/{record[key]}/")
                 self.assertEqual(
-                    response.status_code, 403 if actor == self.staff else 204
+                    response.status_code, 204 if actor == self.owner else 403
                 )
 
     def test_deleting_history_does_not_return_stock_or_remove_inventory_transaction(
         self,
     ):
-        for actor in [self.owner, self.admin, self.staff]:
+        for actor in [self.owner]:
             self.client.force_authenticate(actor)
             response = self.post(
                 "medicine-dispensations/",
@@ -417,7 +417,7 @@ class ExternalWorkflowTests(TestCase):
                 self.client.delete(
                     f"/api/v1/medicine-dispensations/{row['dispensation_id']}/"
                 ).status_code,
-                403 if actor == self.staff else 204,
+                204 if actor == self.owner else 403,
             )
             self.assertEqual(
                 inventory_service.get_medicine("MED-0001")["quantity_in_stock"], before

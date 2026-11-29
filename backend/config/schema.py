@@ -68,20 +68,8 @@ OPERATION_SUMMARIES = {
     (
         "DELETE",
         "/api/v1/medicine-dispensations/{dispensation_id}/",
-    ): "Delete dispensing history (owner or admin)",
-    ("GET", "/api/v1/admins/{user_id}/"): "Retrieve administrator account (owner only)",
-    ("PUT", "/api/v1/admins/{user_id}/"): "Update administrator account (owner only)",
-    (
-        "PATCH",
-        "/api/v1/admins/{user_id}/",
-    ): "Partially update administrator account (owner only)",
+    ): "Delete dispensing history (owner only)",
     ("DELETE", "/api/v1/consultations/{consultation_id}/"): "Delete consultation",
-    ("DELETE", "/api/v1/admins/{user_id}/"): "Delete Clinic administrator",
-    ("DELETE", "/api/v1/users/{user_id}/"): "Delete Clinic staff account",
-    ("POST", "/api/v1/admins/{user_id}/deactivate/"): "Deactivate Clinic administrator",
-    ("POST", "/api/v1/admins/{user_id}/activate/"): "Activate Clinic administrator",
-    ("GET", "/api/v1/admins/"): "List Clinic administrators",
-    ("POST", "/api/v1/admins/"): "Create Clinic administrator",
     ("POST", "/api/auth/username/change/"): "Change your username",
     ("DELETE", "/api/v1/health-records/{health_record_id}/"): "Delete health record",
     ("DELETE", "/api/v1/health-statuses/{status_id}/"): "Delete health status",
@@ -122,8 +110,6 @@ OPERATION_SUMMARIES = {
     ("GET", "/api/v1/reports/medicine-inventory/"): "Get medicine inventory report",
     ("GET", "/api/v1/students/"): "List students",
     ("GET", "/api/v1/students/{student_id}/"): "Get student",
-    ("GET", "/api/v1/users/"): "List Clinic staff accounts",
-    ("GET", "/api/v1/users/{user_id}/"): "Get Clinic staff account",
     (
         "PATCH",
         "/api/v1/consultations/{consultation_id}/",
@@ -133,7 +119,6 @@ OPERATION_SUMMARIES = {
         "/api/v1/health-records/{health_record_id}/",
     ): "Partially update health record",
     ("PATCH", "/api/v1/health-statuses/{status_id}/"): "Partially update health status",
-    ("PATCH", "/api/v1/users/{user_id}/"): "Partially update Clinic staff account",
     ("POST", "/api/auth/login/"): "Log in to the Clinic system",
     ("POST", "/api/auth/logout/"): "Log out of the Clinic system",
     ("POST", "/api/auth/password/change/"): "Change your password",
@@ -146,13 +131,9 @@ OPERATION_SUMMARIES = {
         "/api/v1/medicine-dispensations/{dispensation_id}/rollback/",
     ): "Roll back medicine "
     "dispensation",
-    ("POST", "/api/v1/users/"): "Create Clinic staff account",
-    ("POST", "/api/v1/users/{user_id}/activate/"): "Activate Clinic staff account",
-    ("POST", "/api/v1/users/{user_id}/deactivate/"): "Deactivate Clinic staff account",
     ("PUT", "/api/v1/consultations/{consultation_id}/"): "Replace consultation",
     ("PUT", "/api/v1/health-records/{health_record_id}/"): "Replace health record",
     ("PUT", "/api/v1/health-statuses/{status_id}/"): "Replace health status",
-    ("PUT", "/api/v1/users/{user_id}/"): "Update Clinic staff account",
 }
 
 

@@ -64,11 +64,11 @@ class IntegrationContractTests(MockDomainTestMixin, APITestCase):
             name="CLINIC_STAFF"
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_integration_user",
             password=PASSWORD,
         )
-        cls.user.groups.add(group)
+
 
     def setUp(self):
         self.reset_mock_domain()

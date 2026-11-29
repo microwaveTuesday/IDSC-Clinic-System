@@ -12,18 +12,13 @@ import django
 
 django.setup()
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from authentication.models import OwnerRegistration
 
 User = get_user_model()
 owner = User.objects.create_superuser(
     username=os.environ["CLINIC_TEST_USERNAME"],
     password=os.environ["CLINIC_TEST_PASSWORD"],
+    email="owner@example.test",
 )
 OwnerRegistration.objects.update_or_create(pk=1, defaults={"owner": owner})
-if os.environ.get("CLINIC_TEST_LIMITS") == "1":
-    group, _ = Group.objects.get_or_create(name="CLINIC_STAFF")
-    for i in range(11):
-        user = User.objects.create_user(username=f"seedstaff_{i:02}", password=None)
-        user.groups.add(group)
-print("Disposable validation accounts provisioned; credentials omitted.")
+print("Disposable Owner provisioned; credentials omitted.")

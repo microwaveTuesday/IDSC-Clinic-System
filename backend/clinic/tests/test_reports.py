@@ -1,4 +1,4 @@
-﻿from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from rest_framework.test import APIClient, APITestCase
 
@@ -33,11 +33,11 @@ class ReportContractTests(APITestCase):
             name="CLINIC_STAFF"
         )
 
-        cls.staff = User.objects.create_user(
+        cls.staff = User.objects.create_superuser(
             username="permanent_report_staff",
             password=PASSWORD,
         )
-        cls.staff.groups.add(staff_group)
+
 
         cls.no_role = User.objects.create_user(
             username="permanent_report_no_role",

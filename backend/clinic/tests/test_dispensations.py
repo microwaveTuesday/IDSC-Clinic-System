@@ -33,11 +33,11 @@ class MedicineDispensationContractTests(MockDomainTestMixin, APITestCase):
             name=CLINIC_STAFF
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_dispensation_staff",
             password=PASSWORD,
         )
-        cls.user.groups.add(group)
+
 
     def setUp(self):
         self.reset_mock_domain()
@@ -577,12 +577,14 @@ class MedicineDispensationContractTests(MockDomainTestMixin, APITestCase):
 
         self.assertEqual(response.status_code, 405)
 
-    def test_staff_cannot_delete_history(self):
+    def test_nonowner_cannot_delete_history(self):
         created = self.create_via_api()
         dispensation_id = created.json()[
             "dispensation_id"
         ]
 
+        legacy = User.objects.create_user(username="retired_history_actor")
+        self.client.force_authenticate(legacy)
         response = self.client.delete(
             (
                 "/api/v1/medicine-dispensations/"

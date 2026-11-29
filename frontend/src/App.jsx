@@ -126,7 +126,6 @@ export default function App() {
     total_medicine_stock: 0,
     low_stock_medicines: 0,
   });
-  const [admin, setAdmin] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [dispensations, setDispensations] = useState([]);
@@ -138,9 +137,6 @@ export default function App() {
   const [records, setRecords] = useState([]);
   const [visits, setVisits] = useState([]);
   const [statuses, setStatuses] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [admins, setAdmins] = useState([]);
-  const [staffPage, setStaffPage] = useState(1);
   const [restockRequests, setRestockRequests] = useState([]);
   const [inventoryNotices, setInventoryNotices] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -163,7 +159,6 @@ export default function App() {
     }
   }, [toast]);
   function navigate(next) {
-    setStaffPage(1);
     setPage(next);
     setSelected(null);
     setSearch("");
@@ -181,32 +176,9 @@ export default function App() {
     { id: "students", label: "Students", icon: "students" },
     { id: "medicines", label: "Medicine stock", icon: "pill" },
     { id: "settings", label: "Settings", icon: "settings" },
-    { id: "admin", label: "Administration", icon: "shield" },
     { id: "registrar", label: "Mock Registrar", icon: "students" },
     { id: "inventory", label: "Mock Inventory", icon: "pill" },
   ];
-  const refreshAccounts = useCallback(async () => {
-    try {
-      const staff = await listAll("users");
-      let administrators = [];
-      try {
-        administrators = await listAll("admins");
-      } catch (error) {
-        if (error.status !== 403) throw error;
-      }
-      setUsers(staff);
-      setStaffPage((current) =>
-        Math.min(current, Math.max(1, Math.ceil(staff.length / 10))),
-      );
-      setAdmins(administrators);
-      setAdmin(true);
-    } catch (e) {
-      if (e.status !== 403) throw e;
-      setUsers([]);
-      setAdmins([]);
-      setAdmin(false);
-    }
-  }, []);
   const refresh = useCallback(async () => {
     const [ss, mm, rr, vv, hh, dd, dashboard] = await Promise.all([
       listAll("students"),
@@ -225,8 +197,7 @@ export default function App() {
     setDispensations(dd);
     setSummary(dashboard.summary);
     setActivities(dashboard.recent_activity);
-    await refreshAccounts();
-  }, [refreshAccounts]);
+  }, []);
   useEffect(() => {
     if (resetLink) return;
     let active = true;
@@ -311,7 +282,6 @@ export default function App() {
     clearAccessToken();
     setPasswordOpen(false);
     setUsernameOpen(false);
-    setAdmins([]);
     setLoggedIn(false);
     setSession(null);
     setStudents([]);
@@ -319,13 +289,11 @@ export default function App() {
     setVisits([]);
     setStatuses([]);
     setMedicines([]);
-    setUsers([]);
     setDispensations([]);
     setSelected(null);
     setEditor(null);
     setReport(null);
     setMenuOpen(false);
-    setAdmin(false);
     setConfirmation(null);
     setMedicine(null);
     setInfo("");
@@ -377,12 +345,9 @@ export default function App() {
       record: ["health-records", "health_record_id"],
       consultation: ["consultations", "consultation_id"],
       status: ["health-statuses", "status_id"],
-      user: ["users", "user_id"],
-      admin: ["admins", "user_id"],
     };
     const [resource, key] = resources[editor.kind];
-    if (!["user", "admin"].includes(editor.kind))
-      form.student_id = selected.student_id;
+    form.student_id = selected.student_id;
     if (editor.kind === "record") {
       for (const key of ["height_cm", "weight_kg"])
         form[key] = form[key] ? Number(form[key]) : null;
@@ -397,7 +362,7 @@ export default function App() {
             form,
             { version: existing?.updated_at },
           ),
-        ["user", "admin"].includes(editor.kind) ? refreshAccounts : refresh,
+        refresh,
       )
     )
       setEditor(null);
@@ -413,29 +378,6 @@ export default function App() {
       title: "Delete this " + kind + "?",
       action: () =>
         act(() => request("/api/v1/" + resource + "/" + id + "/", "DELETE")),
-    });
-  }
-  function confirmAccountAction(resource, account, action) {
-    setError("");
-    const deleting = action === "delete";
-    setConfirmation({
-      title: `${deleting ? "Delete" : action === "activate" ? "Activate" : "Deactivate"} ${account.username}?`,
-      requiresPassword: deleting,
-      description: deleting
-        ? "Permanently delete this sign-in account? This cannot be undone. Clinic medical records will remain. Enter your current password to confirm."
-        : action === "activate"
-          ? "Allow this account to sign in again? Previously signed-in sessions will stay signed out."
-          : "Prevent this account from signing in and sign out its existing sessions? You can activate it again later.",
-      action: (password) =>
-        act(
-          () =>
-            request(
-              `/api/v1/${resource}/${account.user_id}/${deleting ? "" : action + "/"}`,
-              deleting ? "DELETE" : "POST",
-              deleting ? { current_password: password } : undefined,
-            ),
-          refreshAccounts,
-        ),
     });
   }
   const title = selected
@@ -471,18 +413,6 @@ export default function App() {
       (filter === "All" ||
         (filter === "Low stock" ? m.is_low_stock : m.quantity_in_stock > 0)),
   );
-  const filteredUsers = users.filter((u) =>
-    `${u.username} ${u.first_name} ${u.last_name} ${u.email}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
-  const staffTotalPages = Math.max(1, Math.ceil(filteredUsers.length / 10));
-  const currentStaffPage = Math.min(staffPage, staffTotalPages);
-  const visibleStaff = filteredUsers.slice(
-    (currentStaffPage - 1) * 10,
-    currentStaffPage * 10,
-  );
-  const adminLimitReached = admins.length >= 5;
   if (resetLink)
     return (
       <div className="login-page">
@@ -584,7 +514,7 @@ export default function App() {
             </div>
             <span className="eyebrow">WELCOME BACK</span>
             <h2>Log in to your account</h2>
-            <p>Owner, Admin and Staff sign in here.</p>
+            <p>Sign in with the system Owner account.</p>
             <Field label="Username" name="email" required />
             <Field label="Password" name="password" type="password" required />
             <div className="login-forgot-row">
@@ -633,25 +563,17 @@ export default function App() {
           ))}
           <div className="nav-divider" />
           <div className="workspace-label">MANAGEMENT</div>
-          {navigation
-            .slice(3)
-            .filter(
-              (n) =>
-                (n.id !== "admin" || admin) &&
-                (!["registrar", "inventory"].includes(n.id) ||
-                  session?.role === "OWNER"),
-            )
-            .map((n) => (
-              <button
-                key={n.id}
-                className={`nav-item ${page === n.id ? "active" : ""}`}
-                onClick={() => navigate(n.id)}
-              >
-                <Icon name={n.icon} />
-                <span>{n.label}</span>
-                {page === n.id && <i />}
-              </button>
-            ))}
+          {navigation.slice(3).map((n) => (
+            <button
+              key={n.id}
+              className={`nav-item ${page === n.id ? "active" : ""}`}
+              onClick={() => navigate(n.id)}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+              {page === n.id && <i />}
+            </button>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="care-card">
@@ -712,13 +634,7 @@ export default function App() {
               <div className="avatar">CS</div>
               <div>
                 <strong>{session?.username}</strong>
-                <span>
-                  {session?.role === "OWNER"
-                    ? "Website owner"
-                    : session?.role === "ADMIN"
-                      ? "Clinic administrator"
-                      : "Clinic staff"}
-                </span>
+                <span>Website owner</span>
               </div>
               <Icon name="chevron" size={15} />
             </button>
@@ -983,30 +899,22 @@ export default function App() {
                       desc: "Check availability and stock levels.",
                       page: "medicines",
                     },
-                    {
-                      icon: "shield",
-                      title: "User administration",
-                      desc: "Manage clinic staff accounts.",
-                      page: "admin",
-                    },
-                  ]
-                    .filter((q) => q.page !== "admin" || admin)
-                    .map((q) => (
-                      <button
-                        className="quick-card"
-                        key={q.title}
-                        onClick={() => navigate(q.page)}
-                      >
-                        <div className="quick-icon">
-                          <Icon name={q.icon} size={21} />
-                        </div>
-                        <div>
-                          <h3>{q.title}</h3>
-                          <p>{q.desc}</p>
-                        </div>
-                        <Icon name="chevron" size={17} />
-                      </button>
-                    ))}
+                  ].map((q) => (
+                    <button
+                      className="quick-card"
+                      key={q.title}
+                      onClick={() => navigate(q.page)}
+                    >
+                      <div className="quick-icon">
+                        <Icon name={q.icon} size={21} />
+                      </div>
+                      <div>
+                        <h3>{q.title}</h3>
+                        <p>{q.desc}</p>
+                      </div>
+                      <Icon name="chevron" size={17} />
+                    </button>
+                  ))}
                 </div>
               </section>
               <div className="sample-note">
@@ -1272,7 +1180,7 @@ export default function App() {
                             >
                               <Icon name="edit" size={17} />
                             </button>
-                            {admin && (
+                            {session?.role === "OWNER" && (
                               <button
                                 className="icon-button danger-icon"
                                 aria-label="Delete health record"
@@ -1374,7 +1282,7 @@ export default function App() {
                               >
                                 <Icon name="edit" size={17} />
                               </button>
-                              {admin && (
+                              {session?.role === "OWNER" && (
                                 <button
                                   className="icon-button danger-icon"
                                   aria-label="Delete consultation"
@@ -1435,7 +1343,7 @@ export default function App() {
                             >
                               <Icon name="edit" size={17} />
                             </button>
-                            {admin && (
+                            {session?.role === "OWNER" && (
                               <button
                                 className="icon-button danger-icon"
                                 aria-label="Delete health status"
@@ -1670,13 +1578,7 @@ export default function App() {
                     </div>
                     <div>
                       <dt>Account access</dt>
-                      <dd>
-                        {session?.role === "OWNER"
-                          ? "Website owner"
-                          : session?.role === "ADMIN"
-                            ? "Clinic administrator"
-                            : "Clinic staff"}
-                      </dd>
+                      <dd>Website owner</dd>
                     </div>
                   </dl>
                   <div className="panel-foot">Authenticated Django session</div>
@@ -1717,316 +1619,6 @@ export default function App() {
                     Username and password changes require your current password.
                   </div>
                 </section>
-              </div>
-            </>
-          )}
-          {page === "admin" && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <div className="eyebrow">CLINIC MANAGEMENT</div>
-                  <h1>Administration</h1>
-                  <p>
-                    {session?.role === "OWNER"
-                      ? "Manage administrator and staff accounts."
-                      : "Manage staff profiles and account access."}
-                  </p>
-                </div>
-                <div className="account-create-actions">
-                  {session?.role === "OWNER" && (
-                    <Button
-                      variant="secondary"
-                      icon="shield"
-                      disabled={busy || adminLimitReached}
-                      title={
-                        adminLimitReached
-                          ? "Delete an administrator before adding a new one."
-                          : undefined
-                      }
-                      onClick={() => setEditor({ kind: "admin" })}
-                    >
-                      Add administrator
-                    </Button>
-                  )}
-                  <Button
-                    icon="plus"
-                    onClick={() => setEditor({ kind: "user" })}
-                  >
-                    Add staff account
-                  </Button>
-                </div>
-              </div>
-              <div className="notice admin-notice">
-                <Icon name="shield" size={18} />
-                <span>
-                  {session?.role === "OWNER"
-                    ? "Owner access: manage administrators and staff."
-                    : "Administrator access: manage staff accounts."}
-                </span>
-              </div>
-              {session?.role === "OWNER" && (
-                <section className="panel admin-accounts-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Administrators ({admins.length}/5)</h2>
-                      {adminLimitReached && (
-                        <p role="status">
-                          Administrator limit reached. Delete an administrator
-                          before adding a new one. Inactive accounts still
-                          count.
-                        </p>
-                      )}
-                      <p>
-                        Only the website owner can create and manage
-                        administrator accounts. Administrators can manage staff
-                        and use clinic features.
-                      </p>
-                      <p>
-                        Owner accounts are separate and cannot be deleted or
-                        deactivated here. Change your own username and password
-                        in Settings.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Username</th>
-                          <th>Name</th>
-                          <th>Email</th>
-                          <th>Access</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {admins.map((account) => (
-                          <tr key={account.user_id}>
-                            <td>
-                              {account.username}
-                              {account.user_id === session?.id ? " (you)" : ""}
-                            </td>
-                            <td>
-                              {`${account.first_name} ${account.last_name}`.trim() ||
-                                "—"}
-                            </td>
-                            <td>{account.email || "—"}</td>
-                            <td>Clinic administrator</td>
-                            <td>
-                              <Badge
-                                value={
-                                  account.is_active ? "ACTIVE" : "INACTIVE"
-                                }
-                              />
-                            </td>
-                            <td>
-                              <div className="row-actions">
-                                <button
-                                  className="text-link"
-                                  disabled={busy || !account.can_manage}
-                                  onClick={() =>
-                                    setEditor({
-                                      kind: "admin",
-                                      existing: account,
-                                    })
-                                  }
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  className={`text-link ${account.is_active ? "danger-link" : ""}`}
-                                  disabled={busy || !account.can_manage}
-                                  title={
-                                    account.management_restriction || undefined
-                                  }
-                                  onClick={() =>
-                                    confirmAccountAction(
-                                      "admins",
-                                      account,
-                                      account.is_active
-                                        ? "deactivate"
-                                        : "activate",
-                                    )
-                                  }
-                                >
-                                  {account.is_active
-                                    ? "Deactivate"
-                                    : "Activate"}
-                                </button>
-                                <button
-                                  className="text-link danger-link"
-                                  disabled={busy || !account.can_manage}
-                                  title={
-                                    account.management_restriction || undefined
-                                  }
-                                  onClick={() =>
-                                    confirmAccountAction(
-                                      "admins",
-                                      account,
-                                      "delete",
-                                    )
-                                  }
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                              {account.management_restriction && (
-                                <small className="account-restriction">
-                                  {account.management_restriction}
-                                </small>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              )}
-              <section className="panel">
-                <div className="table-toolbar">
-                  <Search
-                    value={search}
-                    onChange={(value) => {
-                      setSearch(value);
-                      setStaffPage(1);
-                    }}
-                    placeholder="Search staff name, username, or email..."
-                  />
-                  <span className="muted-text">
-                    {users.length} staff{" "}
-                    {users.length === 1 ? "account" : "accounts"}
-                  </span>
-                </div>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Staff member</th>
-                        <th>Username</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleStaff.map((u) => (
-                        <tr key={u.user_id}>
-                          <td>
-                            <div className="student-cell">
-                              <div className="avatar student-avatar">
-                                {u.first_name[0] ?? "C"}
-                                {u.last_name[0] ?? "S"}
-                              </div>
-                              <div className="table-name">
-                                <strong>
-                                  {u.first_name} {u.last_name}
-                                </strong>
-                                <span>{u.email || "No email provided"}</span>
-                              </div>
-                            </div>
-                          </td>
-                          <td>{u.username}</td>
-                          <td>{u.role ?? "Not assigned"}</td>
-                          <td>
-                            <Badge
-                              value={u.is_active ? "ACTIVE" : "INACTIVE"}
-                            />
-                          </td>
-                          <td>
-                            <div className="row-actions">
-                              <button
-                                className="text-link"
-                                onClick={() =>
-                                  setEditor({ kind: "user", existing: u })
-                                }
-                              >
-                                <Icon name="edit" size={15} />
-                                Edit
-                              </button>
-                              <button
-                                className={`text-link ${u.is_active ? "danger-link" : ""}`}
-                                disabled={busy || u.role === "ADMIN"}
-                                title={
-                                  u.role === "ADMIN"
-                                    ? "Manage this account in the administrators table."
-                                    : undefined
-                                }
-                                onClick={() =>
-                                  confirmAccountAction(
-                                    "users",
-                                    u,
-                                    u.is_active ? "deactivate" : "activate",
-                                  )
-                                }
-                              >
-                                {u.is_active ? "Deactivate" : "Activate"}
-                              </button>
-                              <button
-                                className="text-link danger-link"
-                                disabled={busy || u.role === "ADMIN"}
-                                title={
-                                  u.role === "ADMIN"
-                                    ? "Manage this account in the administrators table."
-                                    : undefined
-                                }
-                                onClick={() =>
-                                  confirmAccountAction("users", u, "delete")
-                                }
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!filteredUsers.length && (
-                  <Empty
-                    text="No staff accounts found"
-                    detail="Try a different staff name, username, or email."
-                  />
-                )}
-                <div className="table-footer">
-                  <span>
-                    {filteredUsers.length
-                      ? `${(currentStaffPage - 1) * 10 + 1}–${Math.min(currentStaffPage * 10, filteredUsers.length)} of `
-                      : ""}
-                    {filteredUsers.length}{" "}
-                    {filteredUsers.length === 1 ? "account" : "accounts"}
-                  </span>
-                  <nav
-                    className="staff-pagination"
-                    aria-label="Staff account pages"
-                  >
-                    <Button
-                      variant="secondary"
-                      disabled={busy || currentStaffPage === 1}
-                      onClick={() => setStaffPage(currentStaffPage - 1)}
-                    >
-                      Previous
-                    </Button>
-                    <span aria-live="polite">
-                      Page {currentStaffPage} of {staffTotalPages}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      disabled={busy || currentStaffPage === staffTotalPages}
-                      onClick={() => setStaffPage(currentStaffPage + 1)}
-                    >
-                      Next
-                    </Button>
-                  </nav>
-                </div>
-              </section>
-              <div className="sample-note">
-                <Icon name="lock" size={15} />
-                Deactivation can be reversed. Deleting an account is permanent
-                and requires your current password. Clinic medical records
-                remain.
               </div>
             </>
           )}
@@ -2090,7 +1682,7 @@ export default function App() {
                     #{d.dispensation_id} · {d.student_id} · {d.medicine_id} ·{" "}
                     {d.quantity} · {d.status}
                   </span>
-                  {admin && (
+                  {session?.role === "OWNER" && (
                     <Button
                       variant="danger"
                       disabled={busy}
@@ -2247,13 +1839,6 @@ export default function App() {
           onSuccess={(user) => {
             setSession(user);
             setUsernameOpen(false);
-            setAdmins((values) =>
-              values.map((account) =>
-                account.user_id === user.id
-                  ? { ...account, username: user.username }
-                  : account,
-              ),
-            );
             setToast(
               "Username changed. Use your new username the next time you sign in.",
             );
@@ -2286,11 +1871,7 @@ export default function App() {
               ? "health record"
               : editor.kind === "status"
                 ? "health status"
-                : ["user", "admin"].includes(editor.kind)
-                  ? editor.kind === "admin"
-                    ? "administrator account"
-                    : "staff account"
-                  : "consultation"
+                : "consultation"
           }`}
           onClose={() => setEditor(null)}
         >
@@ -2304,13 +1885,13 @@ export default function App() {
               <div className="notice compact">
                 Changes are submitted to the Clinic API.
               </div>
-              {!["user", "admin"].includes(editor.kind) && (
+              {
                 <div className="editor-student">
                   <Icon name="students" size={18} />
                   <strong>{selected && fullname(selected)}</strong>
                   <span>{selected?.student_id}</span>
                 </div>
-              )}
+              }
               {editor.kind === "record" &&
                 (() => {
                   const r = editor.existing;
@@ -2422,77 +2003,6 @@ export default function App() {
                         value={s?.remarks}
                         multiline
                       />
-                    </>
-                  );
-                })()}
-              {["user", "admin"].includes(editor.kind) &&
-                (() => {
-                  const u = editor.existing;
-                  return (
-                    <>
-                      <Field
-                        label="Username"
-                        name="username"
-                        value={u?.username}
-                        required
-                      />
-                      <div className="form-grid">
-                        <Field
-                          label="First name"
-                          name="first_name"
-                          value={u?.first_name}
-                        />
-                        <Field
-                          label="Last name"
-                          name="last_name"
-                          value={u?.last_name}
-                        />
-                      </div>
-                      <Field
-                        label="Email"
-                        name="email"
-                        type="email"
-                        value={u?.email}
-                      />
-                      {!u && (
-                        <>
-                          <Field
-                            label="Temporary password"
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                          />
-                          <small className="muted-text">
-                            Choose a strong password for the new account.
-                          </small>
-                          {editor.kind === "admin" && (
-                            <>
-                              <Field
-                                label="Confirm administrator password"
-                                name="confirm_password"
-                                type="password"
-                                autoComplete="new-password"
-                                required
-                              />
-                              <div className="notice compact">
-                                This administrator can manage staff and use all
-                                clinic features. Only the owner manages
-                                administrators. Choose a strong password and
-                                enter your own current password to authorize
-                                creation.
-                              </div>
-                              <Field
-                                label="Your current password"
-                                name="current_password"
-                                type="password"
-                                autoComplete="current-password"
-                                required
-                              />
-                            </>
-                          )}
-                        </>
-                      )}
                     </>
                   );
                 })()}

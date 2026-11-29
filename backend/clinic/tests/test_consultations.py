@@ -28,11 +28,11 @@ class ConsultationContractTests(MockDomainTestMixin, APITestCase):
             name=CLINIC_STAFF
         )
 
-        cls.user = User.objects.create_user(
+        cls.user = User.objects.create_superuser(
             username="permanent_consultation_staff",
             password=PASSWORD,
         )
-        cls.user.groups.add(group)
+
 
     def setUp(self):
         self.reset_mock_domain()
@@ -647,7 +647,7 @@ class ConsultationContractTests(MockDomainTestMixin, APITestCase):
         )
 
     def test_delete_removes_consultation(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         consultation = self.create_consultation()
 
         response = self.client.delete(
@@ -666,7 +666,7 @@ class ConsultationContractTests(MockDomainTestMixin, APITestCase):
         )
 
     def test_delete_missing_consultation_returns_404(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         response = self.client.delete(
             "/api/v1/consultations/999999/"
         )

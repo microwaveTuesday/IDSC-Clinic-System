@@ -1,3 +1,5 @@
+> Historical multi-role documentation. Admin/Staff support was removed by the Owner-only scope requested on 29 November 2026. Current behavior: [OWNER-ONLY.md](OWNER-ONLY.md). Earlier test counts describe the previous revision.
+
 # Staff pagination and administrator capacity
 
 Staff management displays at most ten accounts per page, with Previous/Next buttons, the current page, total pages and the visible account range. Search includes all staff accounts and resets to page one. Deleting the last row on a page clamps the directory to the last remaining page. Role permissions are unchanged.

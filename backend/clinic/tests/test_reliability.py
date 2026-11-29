@@ -13,10 +13,10 @@ class ReliabilityTests(TestCase):
         from copy import deepcopy
 
         self.inventory_state = deepcopy(inventory_service.__dict__)
-        self.user = get_user_model().objects.create_user(
+        self.user = get_user_model().objects.create_superuser(
             username="safe_staff", password="WinterGarden!49183"
         )
-        self.user.groups.add(Group.objects.get(name="CLINIC_STAFF"))
+
         self.client = APIClient()
         self.client.force_authenticate(self.user)
         clinic_service.clear_mock_data()
@@ -91,15 +91,15 @@ class ReliabilityTests(TestCase):
             self.client.get("/api/v1/health-records/")["Cache-Control"], "no-store"
         )
 
-    def test_weak_staff_password_is_rejected(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+    def test_retired_account_creation_is_absent(self):
+
         for value in ["x", "password", "123456789"]:
             result = self.client.post(
                 "/api/v1/users/",
                 {"username": "new_staff", "password": value},
                 format="json",
             )
-            self.assertEqual(result.status_code, 400)
+            self.assertEqual(result.status_code, 404)
 
     @override_settings(LOGIN_THROTTLE_ENABLED=True)
     def test_login_rate_limit(self):
@@ -173,7 +173,7 @@ class ReliabilityTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_idempotent_delete_preserves_empty_response(self):
-        self.user.groups.add(Group.objects.get(name="CLINIC_ADMIN"))
+
         row = clinic_service.create_health_record({"student_id": "2026-0001"})
         path = f"/api/v1/health-records/{row['health_record_id']}/"
         first = self.client.delete(path, HTTP_IDEMPOTENCY_KEY="delete-one")

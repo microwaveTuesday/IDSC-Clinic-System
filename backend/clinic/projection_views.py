@@ -3,7 +3,7 @@
 from .view_support import (
     APIView,
     HealthStatusProjectionSerializer,
-    IsClinicStaff,
+    IsOwner,
     NotFound,
     Response,
     StudentNotFoundError,
@@ -53,7 +53,7 @@ class FacultyHealthStatusIntegrationView(HealthStatusIntegrationView):
     when real module-to-module integration is introduced.
     """
 
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
 
 class StudentPortalHealthStatusIntegrationView(HealthStatusIntegrationView):
@@ -65,4 +65,4 @@ class StudentPortalHealthStatusIntegrationView(HealthStatusIntegrationView):
     when real module-to-module integration is introduced.
     """
 
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]

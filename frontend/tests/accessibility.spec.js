@@ -25,7 +25,6 @@ test("responsive clinic pages preserve accessible controls in both themes", asyn
       "Students",
       "Medicine stock",
       "Settings",
-      "Administration",
       "Mock Registrar",
       "Mock Inventory",
     ]) {
