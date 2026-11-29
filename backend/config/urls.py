@@ -11,7 +11,6 @@ API documentation:
     /api/schema/
 """
 
-from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import (
@@ -34,13 +33,12 @@ def api_root_view(request):
                 "schema": "/api/schema/",
                 "swagger_ui": "/docs",
                 "redoc": "/api/schema/redoc/",
-                "admin": "/admin/",
             },
         }
     )
 
 
-from authentication.views import AdminListCreateView, AdminDetailView, AdminAccessView, login_view
+from authentication.views import login_view
 from clinic.views import HealthView
 from clinic.serializers import HealthCheckSerializer
 from drf_spectacular.utils import extend_schema
@@ -55,17 +53,9 @@ class RootHealthView(HealthView):
 urlpatterns = [
     path("health", RootHealthView.as_view(), name="root-health"),
     path("api/v1/auth/login/", login_view, name="jwt-login"),
-    path("admin/", admin.site.urls),
 
     # Authentication remains outside the versioned business namespace.
     path("api/auth/", include("authentication.urls")),
-
-    # Administrative Clinic user management.
-    path("api/v1/users/", include("authentication.user_urls")),
-    path("api/v1/admins/", AdminListCreateView.as_view(), name="clinic-admin-list-create"),
-    path("api/v1/admins/<int:user_id>/", AdminDetailView.as_view(), name="clinic-admin-detail"),
-    path("api/v1/admins/<int:user_id>/deactivate/", AdminAccessView.as_view(action="deactivate"), name="clinic-admin-deactivate"),
-    path("api/v1/admins/<int:user_id>/activate/", AdminAccessView.as_view(action="activate"), name="clinic-admin-activate"),
 
     # Canonical Clinic business API.
     path("api/v1/", include("clinic.urls")),

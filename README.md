@@ -8,7 +8,7 @@ Forgotten-password recovery: [Gmail setup and recovery API](docs/PASSWORD-RECOVE
 
 Current final-requirements work: [JWT authentication](docs/JWT-AUTHENTICATION.md). Website login now issues a JWT and protected browser calls send Bearer credentials. Legacy sessions remain compatible. Exact health route: `/health`; versioned login: `/api/v1/auth/login/`.
 
-School final project: a React/Vite clinic website connected to a Django API, with Owner/Admin/Staff accounts and mock Registrar/Inventory workspaces.
+School final project: a React/Vite clinic website connected to a Django API, with a single Owner account and mock Registrar/Inventory workspaces.
 
 Verification pass: [latest results](docs/VERIFICATION-RESULTS.md),
 [CI](.github/workflows/quality.yml), [backup/restore](docs/BACKUP-RESTORE.md),
@@ -43,30 +43,25 @@ npm run dev
 
 Open the Vite address, normally [http://localhost:5173](http://localhost:5173). Vite forwards `/api` to `http://127.0.0.1:8002`. Both servers must run. Keep the browser hostname consistent because localhost and 127.0.0.1 use separate cookies.
 
-A fresh database shows **Register the system Owner**. Creation signs in automatically and opens Dashboard. Logout and later visits show the shared Owner/Admin/Staff login. Existing installations keep their Owner; registration stays closed. There is no committed default password. Optional CLI first setup with `createsuperuser` also closes registration. The API and database block a second Owner. See [OWNER-REGISTRATION.md](docs/OWNER-REGISTRATION.md).
+A fresh database shows **Register the system Owner**. Creation signs in automatically and opens Dashboard. Logout and later visits show the Owner login. Existing installations keep their Owner; registration stays closed. There is no committed default password. Optional CLI first setup with `createsuperuser` also closes registration. The API and database block a second Owner. See [OWNER-REGISTRATION.md](docs/OWNER-REGISTRATION.md).
 
-## Roles and account management
+## Single Owner account
 
-| Capability | Owner | Admin | Staff |
-| --- | --- | --- | --- |
-| Clinic features, dispensing/rollback and reports | Yes | Yes | Yes |
-| Request restocks and read Inventory notifications | Yes | Yes | Yes |
-| Create/edit/activate/deactivate/delete Staff | Yes | Yes | No |
-| List/create/edit/activate/deactivate/delete Admins | Yes | No | No |
-| Delete clinical records and dispensing history | Yes | Yes | No |
-| Operate Mock Registrar/Inventory and fulfill restocks | Yes | No | No |
-| Change own username/password in Settings | Yes | Yes | Yes |
-| Delete/deactivate/demote registered Owner | No | No | No |
+This installation has one account: the Owner. The Owner uses every clinic feature,
+changes their username/password, and recovers a forgotten password by email.
+There is no Administration page, Admin/Staff account creation, account deletion,
+or account deactivation. Legacy Admin/Staff sessions and JWTs cannot authenticate.
 
-Permissions are enforced by the backend, including direct API requests. Owner is the single Django superuser; Admin/Staff use CLINIC_ADMIN/CLINIC_STAFF. Django is_staff is not the clinic role.
+The first-Owner registration latch and database uniqueness constraint remain.
+Existing installations must make a verified private backup before migration
+`authentication.0004_owner_only`, which removes non-owner accounts and retired
+groups while preserving the Owner and clinical records. The Django admin URL is
+also removed so it cannot create additional users through the website.
 
-- Maximum **five Admin accounts**, including inactive accounts and excluding Owner. Delete one to free capacity; deactivation does not free it. Owner can remove the last regular Admin.
-- Staff management has search and Previous/Next controls, maximum **ten accounts per page**, enforced by the API.
-- Admin creation verifies the Owner password. Account deletion verifies the acting user's current password. Deactivation revokes sessions; reactivation requires fresh login. Account deletion preserves medical records.
-- Username/password changes verify the current password. New passwords must match confirmation, differ from the current password and pass Django validators. Password changes retain the current session; other sessions expire on their next request.
-- Light/dark mode is available. Password dialogs retain typing focus during background refresh.
-
-Details: [roles](docs/ROLE-HIERARCHY.md), [account limits](docs/ACCOUNT-LIMITS.md), [account management](docs/ACCOUNT-MANAGEMENT.md), [lifecycle](docs/ACCOUNT-LIFECYCLE.md), [password changes](docs/PASSWORD-CHANGE.md).
+This Owner-only scope was explicitly requested on 29 November 2026. It does
+**not** satisfy the assignment's requirement for at least two roles. See
+[Owner-only scope, migration and validation](docs/OWNER-ONLY.md). Earlier
+multi-role documents and showcase evidence are historical.
 
 ## Students and clinical records
 

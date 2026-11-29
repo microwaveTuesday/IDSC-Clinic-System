@@ -78,7 +78,7 @@ jobs:
         run: python manage.py test --noinput --verbosity 2 2>&1 | tee "$RUNNER_TEMP/backend-tests.txt"
       - name: Authorization, credential and uncertainty regression checks
         working-directory: backend
-        run: python manage.py test clinic.tests.test_verification_security clinic.tests.test_permissions authentication.tests.test_role_hierarchy --noinput
+        run: python manage.py test clinic.tests.test_verification_security clinic.tests.test_permissions authentication.tests.test_owner_only --noinput
       - name: Explicit persistence and concurrency checks
         working-directory: backend
         run: python manage.py test clinic.tests.test_persistent_repository clinic.tests.test_concurrency clinic.tests.test_reliability --noinput
@@ -214,9 +214,9 @@ jobs:
         run: |
           python backend/manage.py runserver 127.0.0.1:8002 --noreload > /tmp/backend.log 2>&1 &
           for i in {1..60}; do curl -fsS http://127.0.0.1:8002/api/auth/setup/ && break; sleep 1; done
-      - name: All six Newman collections
+      - name: Owner-only Newman collections
         run: |
-          for name in IDSC-Clinic-System Password-change Account-management Account-lifecycle Role-hierarchy External-workflows; do
+          for name in IDSC-Clinic-System Password-change Owner-account External-workflows; do
             npx --yes newman@6.2.1 run "postman/$name.postman_collection.json" \
               --env-var "username=$CLINIC_TEST_USERNAME" \
               --env-var "password=$CLINIC_TEST_PASSWORD" \
@@ -230,13 +230,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: [workflows, limits, first-owner, accessibility, password-recovery]
+        fixture: [workflows, owner-only, first-owner, accessibility, password-recovery]
     env:
       DB_NAME: browser.sqlite3
       CLINIC_DATA_BACKEND: mock
       CLINIC_EMPTY_START: '0'
       CLINIC_TEST_FIRST_RUN: ${{ matrix.fixture == 'first-owner' && '1' || '0' }}
-      CLINIC_TEST_LIMITS: ${{ matrix.fixture == 'limits' && '1' || '0' }}
       CLINIC_TEST_BASE_URL: http://127.0.0.1:5173
       EMAIL_BACKEND: django.core.mail.backends.filebased.EmailBackend
       EMAIL_FILE_PATH: ${{ github.workspace }}/.runtime/reset-emails
@@ -265,8 +264,8 @@ jobs:
           FIXTURE: ${{ matrix.fixture }}
         run: |
           case "$FIXTURE" in
-            workflows) npx playwright test clinic.spec.js password-change.spec.js account-management.spec.js account-lifecycle.spec.js role-hierarchy.spec.js external-workflows.spec.js mock-catalog.spec.js jwt.spec.js ;;
-            limits) npx playwright test account-limits.spec.js ;;
+            workflows) npx playwright test clinic.spec.js password-change.spec.js external-workflows.spec.js mock-catalog.spec.js jwt.spec.js ;;
+            owner-only) npx playwright test owner-only.spec.js ;;
             first-owner) npx playwright test owner-registration.spec.js ;;
             accessibility) npx playwright test accessibility.spec.js modal-focus.spec.js session-expiry.spec.js ;;
             password-recovery) npx playwright test password-recovery.spec.js ;;

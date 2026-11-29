@@ -9,7 +9,7 @@ from .view_support import (
     HealthCheckSerializer,
     HealthRecordSerializer,
     HealthRecordsReportSerializer,
-    IsClinicStaff,
+    IsOwner,
     MedicineDispensationReportSerializer,
     MedicineDispensationSerializer,
     MedicineInventoryReportSerializer,
@@ -47,7 +47,7 @@ class HealthView(APIView):
 # Clinic dashboard
 # ---------------------------------------------------------------------------
 class DashboardView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Aggregated Clinic dashboard.
 
@@ -100,7 +100,7 @@ class DashboardView(APIView):
 
 
 class ClinicVisitsReportView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Report derived from Clinic-owned consultation mock data.
 
@@ -160,7 +160,7 @@ class ClinicVisitsReportView(APIView):
 
 
 class HealthRecordsReportView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Report derived from Clinic-owned health-record mock data.
 
@@ -220,7 +220,7 @@ class HealthRecordsReportView(APIView):
 
 
 class MedicineInventoryReportView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Read-only medicine inventory report obtained through the
     Inventory integration boundary.
@@ -285,7 +285,7 @@ class MedicineInventoryReportView(APIView):
 # Medicine Dispensation
 # ---------------------------------------------------------------------------
 class MedicineDispensationReportView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Report derived from Clinic-owned medicine-dispensation mock data.
     """
@@ -362,7 +362,7 @@ class MedicineDispensationReportView(APIView):
 
 
 class StudentListView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """
     Read-only student projection backed by Registrar.
 
@@ -394,7 +394,7 @@ class StudentListView(APIView):
 
 
 class StudentDetailView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """Retrieve one student from the Registrar boundary."""
 
     @extend_schema(

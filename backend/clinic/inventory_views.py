@@ -10,7 +10,7 @@ from .view_support import (
     Conflict,
     InsufficientStockError,
     InventoryTransactionNotFoundError,
-    IsClinicStaff,
+    IsOwner,
     MedicineDispensationSerializer,
     MedicineNotFoundError,
     MedicineSerializer,
@@ -37,7 +37,7 @@ from .view_support import (
 
 
 class MedicineListView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """Read-only medicine/stock projection backed by Inventory."""
 
     @extend_schema(
@@ -86,7 +86,7 @@ class MedicineListView(APIView):
 # Inventory projections
 # ---------------------------------------------------------------------------
 class MedicineDetailView(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
     """Retrieve one medicine from the Inventory boundary."""
 
     @extend_schema(
@@ -116,7 +116,7 @@ class MedicineDetailView(APIView):
     ),
 )
 class MedicineDispensationViewSet(ClinicResourceViewSet):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
     """
     Clinic-owned medicine-dispensation controller.

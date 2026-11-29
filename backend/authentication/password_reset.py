@@ -22,7 +22,7 @@ from rest_framework.exceptions import APIException, ValidationError, NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .account_lifecycle import revoke_sessions
+from .session_security import revoke_sessions
 from .models import AccessGrant
 from .serializers import MessageResponseSerializer
 from .throttles import PasswordResetThrottle
@@ -53,7 +53,7 @@ class EmailUnavailable(APIException):
 
 @sensitive_post_parameters("email")
 @extend_schema(request=ResetRequestSerializer, responses={200: MessageResponseSerializer, 404: OpenApiResponse(description="No eligible account uses this email address."), 503: OpenApiResponse(description="Reset email service unavailable.")},
-               description="Send an expiring reset link only to the address saved on an active, recoverable account. Unknown/inactive/unusable addresses return 404. CSRF and rate limits apply.")
+               description="Send an expiring reset link only to the address saved on the active, recoverable Owner account. Unknown/inactive/unusable addresses return 404. CSRF and rate limits apply.")
 @api_view(["POST"])
 @authentication_classes([])
 @permission_classes([AllowAny])
@@ -63,7 +63,7 @@ def request_password_reset(request):
     serializer = ResetRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     users = [user for user in User.objects.filter(
-        email__iexact=serializer.validated_data["email"], is_active=True
+        email__iexact=serializer.validated_data["email"], is_active=True, is_superuser=True
     ) if user.has_usable_password()]
     if not users:
         raise NotFound(EMAIL_NOT_FOUND)
@@ -125,7 +125,7 @@ def confirm_password_reset(request):
         # Serialize token consumption on SQLite as well as PostgreSQL.
         User.objects.filter(pk=user_id).update(last_login=F("last_login"))
         user = User.objects.select_for_update().filter(pk=user_id, is_active=True).first()
-        if not user or not user.has_usable_password() or not default_token_generator.check_token(user, data["token"]):
+        if not user or not user.is_superuser or not user.has_usable_password() or not default_token_generator.check_token(user, data["token"]):
             raise ValidationError({"token": INVALID_LINK})
         if data["new_password"] != data["confirm_password"]:
             raise ValidationError({"confirm_password": "The passwords do not match."})

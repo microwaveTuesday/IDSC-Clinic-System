@@ -27,8 +27,8 @@ class PasswordResetTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.owner = User.objects.create_superuser(username="reset_owner", email="owner@example.test", password=OLD)
-        cls.staff = User.objects.create_user(username="reset_staff", email="staff@example.test", password=OLD)
-        cls.staff.groups.add(Group.objects.get(name="CLINIC_STAFF"))
+
+        cls.staff = cls.owner
 
     def setUp(self):
         cache.clear()
@@ -84,7 +84,7 @@ class PasswordResetTests(TestCase):
             transport.assert_not_called()
 
     def test_email_match_is_case_insensitive_and_trimmed(self):
-        self.assertEqual(self.post(REQUEST, {"email": "  STAFF@EXAMPLE.TEST  "}).status_code, 200)
+        self.assertEqual(self.post(REQUEST, {"email": "  OWNER@EXAMPLE.TEST  "}).status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
 
     def test_invalid_email_is_rejected(self):

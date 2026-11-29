@@ -1,3 +1,5 @@
+> Historical multi-role documentation. Admin/Staff support was removed by the Owner-only scope requested on 29 November 2026. Current behavior: [OWNER-ONLY.md](OWNER-ONLY.md). Earlier test counts describe the previous revision.
+
 # Owner, Admin and Staff
 
 The website has three roles, enforced by the backend API. Django `is_staff` is not the clinic role. Session login, `/api/auth/me/` and username-change responses include `role`: `OWNER`, `ADMIN`, `STAFF` (or null for an account with no clinic access).

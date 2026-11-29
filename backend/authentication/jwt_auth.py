@@ -22,6 +22,9 @@ def signing_key():
 def issue_access(request, user):
     from .serializers import get_user_role
 
+    if not user.is_active or not user.is_superuser:
+        raise AuthenticationFailed("Owner sign-in is required.")
+
     now = timezone.now()
     expires = now + timedelta(seconds=settings.JWT_ACCESS_SECONDS)
     # New login sessions must be saved before their first bearer request arrives.
@@ -82,6 +85,7 @@ class ClinicJWTAuthentication(BaseAuthentication):
             user = grant.user
             if (
                 not user.is_active
+                or not user.is_superuser
                 or str(session.get("_auth_user_id")) != str(user.pk)
                 or not constant_time_compare(
                     session.get("_auth_user_hash", ""), user.get_session_auth_hash()

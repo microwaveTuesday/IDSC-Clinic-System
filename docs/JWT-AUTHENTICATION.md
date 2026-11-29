@@ -1,3 +1,5 @@
+> Current account model: Owner only. Admin/Staff roles and routes were removed on 29 November 2026; see [OWNER-ONLY.md](OWNER-ONLY.md). Earlier route counts and role-test results below are historical. The current contract has 42 paths and 61 operations.
+
 # JWT authentication for the final project
 
 Work branch: integration/final-jwt, based on submission/clinic-final-v2 at ad361f1. This change adds JWT authentication while preserving session compatibility and current Owner/Admin/Staff permissions. It does not implement public hosting or a genuine gateway integration.

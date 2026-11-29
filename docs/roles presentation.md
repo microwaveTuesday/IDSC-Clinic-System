@@ -1,3 +1,5 @@
+> Historical multi-role documentation. Admin/Staff support was removed by the Owner-only scope requested on 29 November 2026. Current behavior: [OWNER-ONLY.md](OWNER-ONLY.md). Earlier test counts describe the previous revision.
+
 # Roles Presentation
 
 This document describes the work represented by each project role in the verified IDSC Clinic Management System (`e67f8f2`).

@@ -7,7 +7,7 @@ from .view_support import (
     ConsultationSerializer,
     HealthRecordSerializer,
     HealthStatusSerializer,
-    IsClinicStaff,
+    IsOwner,
     NotFound,
     Response,
     StudentNotFoundError,
@@ -41,7 +41,7 @@ from .view_support import (
     ),
 )
 class HealthRecordViewSet(ClinicResourceViewSet):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
     """
     CRUD controller for Clinic-owned HealthRecord mock resources.
@@ -215,7 +215,7 @@ class HealthRecordViewSet(ClinicResourceViewSet):
     ),
 )
 class ConsultationViewSet(ClinicResourceViewSet):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
     """CRUD controller for Clinic consultation mock resources."""
 
@@ -396,7 +396,7 @@ class ConsultationViewSet(ClinicResourceViewSet):
     ),
 )
 class HealthStatusViewSet(ClinicResourceViewSet):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
     """CRUD controller for Clinic-owned HealthStatus mock resources."""
 

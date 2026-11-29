@@ -44,7 +44,7 @@ class ConcurrentWritesTests(TransactionTestCase):
         self.assertEqual(get_user_model().objects.filter(is_superuser=True).count(), 1)
 
     def test_parallel_same_request_has_one_receipt_and_record(self):
-        user = get_user_model().objects.create_user(username="parallel")
+        user = get_user_model().objects.create_superuser(username="parallel")
         group, _ = Group.objects.get_or_create(name="CLINIC_STAFF")
         user.groups.add(group)
         gate = Barrier(2)

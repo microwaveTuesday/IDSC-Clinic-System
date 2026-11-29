@@ -13,7 +13,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from authentication.permissions import IsOwner, IsClinicStaff
+from authentication.permissions import IsOwner
 from .exceptions import ConflictError
 from .services.registrar import registrar_service, StudentNotFoundError
 from .services.inventory import inventory_service, MedicineNotFoundError
@@ -111,7 +111,7 @@ class NotificationRead(serializers.Serializer):
 
 
 class DemoBase(APIView):
-    permission_classes = [IsClinicStaff]
+    permission_classes = [IsOwner]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)

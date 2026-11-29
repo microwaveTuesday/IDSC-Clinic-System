@@ -27,7 +27,7 @@ test("first Owner setup opens dashboard and permanently becomes shared login", a
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Administration", exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Log in", exact: true }),

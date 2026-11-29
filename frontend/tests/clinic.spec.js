@@ -110,7 +110,13 @@ test("session login, health CRUD, dispensing rollback, reports and logout", asyn
     .getByRole("navigation")
     .getByRole("button", { name: "Medicine stock", exact: true })
     .click();
-  await page.locator("form").filter({has: page.getByRole("button", {name: "Dispense", exact: true})}).getByLabel(/^Quantity/).fill("2");
+  await page
+    .locator("form")
+    .filter({
+      has: page.getByRole("button", { name: "Dispense", exact: true }),
+    })
+    .getByLabel(/^Quantity/)
+    .fill("2");
   await page.getByLabel(/^Reason/).fill("Integration validation");
   await page.getByRole("button", { name: "Dispense", exact: true }).click();
   await expect(
@@ -137,81 +143,4 @@ test("session login, health CRUD, dispensing rollback, reports and logout", asyn
     page.request.get("/api/auth/me/").then((r) => r.status()),
   ).resolves.toBe(401);
   expect(errors).toEqual([]);
-});
-
-test("administrator staff management and staff permissions", async ({
-  page,
-}) => {
-  const username = `validation_${Date.now()}`;
-  await page.goto("/");
-  await page.getByLabel(/^Username/).fill(process.env.CLINIC_TEST_USERNAME);
-  await page.getByLabel(/^Password/).fill(process.env.CLINIC_TEST_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  const nav = page.getByRole("navigation");
-  await nav
-    .getByRole("button", { name: "Administration", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Add staff account" }).click();
-  await page
-    .getByRole("dialog")
-    .getByLabel(/^Username/)
-    .fill(username);
-  await page.getByLabel(/^First name/).fill("Validation");
-  await page.getByLabel(/^Last name/).fill("Staff");
-  await page
-    .getByLabel(/^Temporary password/)
-    .fill(process.env.CLINIC_TEST_PASSWORD);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Create", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page
-    .getByPlaceholder("Search staff name, username, or email...")
-    .fill(username);
-  const row = page.getByRole("row").filter({ hasText: username });
-  await row.getByRole("button", { name: "Deactivate", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(row).toContainText("Inactive");
-  await row.getByRole("button", { name: "Activate", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(row).toContainText("Active");
-  await row.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByLabel(/^First name/).fill("Updated");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(row).toContainText("Updated");
-  await page.getByRole("button", { name: "Log out", exact: true }).click();
-  await page.getByLabel(/^Username/).fill(username);
-  await page.getByLabel(/^Password/).fill(process.env.CLINIC_TEST_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Loading clinic data…")).toBeHidden();
-  await expect(
-    nav.getByRole("button", { name: "Administration", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.request.get("/api/v1/users/").then((r) => r.status()),
-  ).resolves.toBe(403);
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: "test-results/dashboard.png" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(
-    nav.getByRole("button", { name: "Students", exact: true }),
-  ).toBeVisible();
-  await nav.getByRole("button", { name: "Students", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Students", exact: true }),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator(".sidebar")
-        .evaluate((el) => el.getBoundingClientRect().right),
-    )
-    .toBeLessThanOrEqual(0);
-  await page.screenshot({ path: "test-results/mobile-students.png" });
 });

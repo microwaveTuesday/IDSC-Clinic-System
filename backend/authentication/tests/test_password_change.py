@@ -12,7 +12,7 @@ NEW = "DifferentWellness!59428"
 class PasswordChangeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_user(username="password_staff", password=OLD)
+        cls.user = User.objects.create_superuser(username="password_staff", password=OLD)
         group, _ = Group.objects.get_or_create(name="CLINIC_STAFF")
         cls.user.groups.add(group)
         cls.other_user = User.objects.create_user(username="another_staff", password=OLD)

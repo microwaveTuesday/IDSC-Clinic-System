@@ -1,6 +1,6 @@
 # One-time Owner registration
 
-On a fresh database, migrate and start the backend and frontend. The first screen registers the single system Owner. Username, password and confirmation are required; names and email are optional. Password validators match the password-change flow. Success immediately signs in and opens Dashboard. Logout, reload and other browsers then show the shared login for Owner, Admin and Staff.
+On a fresh database, migrate and start the backend and frontend. The first screen registers the single system Owner. Username, password and confirmation are required; names and email are optional. Password validators match the password-change flow. Success immediately signs in and opens Dashboard. Logout, reload and other browsers then show the Owner login.
 
 ## Backend contract
 
@@ -12,7 +12,7 @@ On a fresh database, migrate and start the backend and frontend. The first scree
 
 ## Existing installations
 
-Migration `authentication.0002_single_owner_registration` adopts the existing Owner. If a development database contains multiple legacy superusers, it prefers clinic_owner, then demo_admin, then a non-legacy Owner; other former Owners are retained as inactive Staff. Their records remain. Existing sessions are cleared when multiple Owners are normalized. Back up the authentication database before migrating and review legacy development accounts. Owner username/password changes remain available in Settings. Never delete the database to reopen registration on a real installation.
+Migration `authentication.0002_single_owner_registration` adopts the existing Owner. If a development database contains multiple legacy superusers, it prefers clinic_owner, then demo_admin, then a non-legacy Owner; other former Owners are retained as inactive Staff. Their clinical records remain. Current migration `0004_owner_only` subsequently removes all non-owner accounts and retired groups; see [OWNER-ONLY.md](OWNER-ONLY.md). Existing sessions are cleared when multiple Owners are normalized. Back up the authentication database before migrating and review legacy development accounts. Owner username/password changes remain available in Settings. Never delete the database to reopen registration on a real installation.
 
 The Desktop installation was backed up privately before migration. It was subsequently reset at the operator's request, and first-run registration was verified before handing it back. Database backups and local account data are ignored by Git. A newly cloned installation with a fresh database will show registration.
 
